@@ -1,0 +1,161 @@
+# BrewQueue - HorizontalPodAutoscalers for all 4 services
+# Kept separate from the service files on purpose: apply it live during the demo
+#   kubectl apply -f hpa.yaml
+# Requires metrics-server (not installed by kubeadm).
+# Target: 50% of the CPU request (50m) -> scales out at ~25m CPU per pod.
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: orders
+  labels:
+    app: orders
+    app.kubernetes.io/part-of: brewqueue
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: orders
+  minReplicas: 1
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 50
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0       # react immediately (default is also 0)
+      policies:
+        - type: Percent
+          value: 100                      # at most double the pods...
+          periodSeconds: 15               # ...every 15 seconds
+        - type: Pods
+          value: 2                        # or add 2 pods, whichever is larger
+          periodSeconds: 15
+      selectPolicy: Max
+    scaleDown:
+      stabilizationWindowSeconds: 30      # default is 300s - too slow for a live demo
+      policies:
+        - type: Percent
+          value: 100
+          periodSeconds: 15
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: menu
+  labels:
+    app: menu
+    app.kubernetes.io/part-of: brewqueue
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: menu
+  minReplicas: 1
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 50
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0       # react immediately (default is also 0)
+      policies:
+        - type: Percent
+          value: 100                      # at most double the pods...
+          periodSeconds: 15               # ...every 15 seconds
+        - type: Pods
+          value: 2                        # or add 2 pods, whichever is larger
+          periodSeconds: 15
+      selectPolicy: Max
+    scaleDown:
+      stabilizationWindowSeconds: 30      # default is 300s - too slow for a live demo
+      policies:
+        - type: Percent
+          value: 100
+          periodSeconds: 15
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: payments
+  labels:
+    app: payments
+    app.kubernetes.io/part-of: brewqueue
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: payments
+  minReplicas: 1
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 50
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0       # react immediately (default is also 0)
+      policies:
+        - type: Percent
+          value: 100                      # at most double the pods...
+          periodSeconds: 15               # ...every 15 seconds
+        - type: Pods
+          value: 2                        # or add 2 pods, whichever is larger
+          periodSeconds: 15
+      selectPolicy: Max
+    scaleDown:
+      stabilizationWindowSeconds: 30      # default is 300s - too slow for a live demo
+      policies:
+        - type: Percent
+          value: 100
+          periodSeconds: 15
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: notifications
+  labels:
+    app: notifications
+    app.kubernetes.io/part-of: brewqueue
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: notifications
+  minReplicas: 1
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 50
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0       # react immediately (default is also 0)
+      policies:
+        - type: Percent
+          value: 100                      # at most double the pods...
+          periodSeconds: 15               # ...every 15 seconds
+        - type: Pods
+          value: 2                        # or add 2 pods, whichever is larger
+          periodSeconds: 15
+      selectPolicy: Max
+    scaleDown:
+      stabilizationWindowSeconds: 30      # default is 300s - too slow for a live demo
+      policies:
+        - type: Percent
+          value: 100
+          periodSeconds: 15

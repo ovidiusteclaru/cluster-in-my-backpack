@@ -1,0 +1,129 @@
+# BrewQueue - orders service
+# Deployment (creates the pod) + ConfigMap (nginx config) + Service + Ingress
+#   Probes (inside cluster): GET /up
+#   Via Ingress:             GET http://brewqueue.local/orders/up  -> 200 OK
+#                            GET http://brewqueue.local/orders     -> dummy JSON
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: orders-nginx
+  labels:
+    app: orders
+    app.kubernetes.io/part-of: brewqueue
+data:
+  default.conf: |
+    server {
+      listen 80;
+      default_type application/json;
+
+      # health endpoint for kubelet probes (hits the pod directly)
+      location = /up {
+        default_type text/plain;
+        return 200 'OK';
+      }
+
+      # same health endpoint, reachable through the Ingress
+      location = /orders/up {
+        default_type text/plain;
+        return 200 'OK';
+      }
+
+      # business endpoint: dummy data + which pod answered
+      location = /orders {
+        return 200 '{"service":"orders","served_by":"$hostname","data":[{"id":1001,"item":"Flat white","status":"preparing"},{"id":1002,"item":"Espresso","status":"ready"}]}';
+      }
+
+      location / {
+        return 404 '{"error":"not found"}';
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orders
+  labels:
+    app: orders
+    app.kubernetes.io/part-of: brewqueue
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: orders
+  template:                     # <- this is the Pod
+    metadata:
+      labels:
+        app: orders
+        app.kubernetes.io/part-of: brewqueue
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:latest
+          imagePullPolicy: IfNotPresent   # use the pre-pulled image, no internet needed on stage
+          ports:
+            - name: http
+              containerPort: 80
+          resources:
+            requests:
+              cpu: 50m          # kept low on purpose so the HPA triggers easily under k6 load
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 64Mi
+          readinessProbe:
+            httpGet:
+              path: /up
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /up
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          volumeMounts:
+            - name: nginx-conf
+              mountPath: /etc/nginx/conf.d
+      volumes:
+        - name: nginx-conf
+          configMap:
+            name: orders-nginx
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: orders
+  labels:
+    app: orders
+    app.kubernetes.io/part-of: brewqueue
+spec:
+  type: ClusterIP
+  selector:
+    app: orders
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: orders
+  labels:
+    app: orders
+    app.kubernetes.io/part-of: brewqueue
+spec:
+  ingressClassName: nginx       # change if your cluster uses a different ingress controller
+  rules:
+    - host: brewqueue.local
+      http:
+        paths:
+          - path: /orders
+            pathType: Prefix
+            backend:
+              service:
+                name: orders
+                port:
+                  name: http

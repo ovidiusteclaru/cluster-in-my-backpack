@@ -1,0 +1,27 @@
+apiVersion: k6.io/v1alpha1
+kind: TestRun
+metadata:
+  name: brewqueue-load
+  namespace: k6
+spec:
+  parallelism: 1                 # 1 runner = one clean summary in the logs
+  script:
+    configMap:
+      name: brewqueue-load-test
+      file: load-test.js
+  runner:
+    env:
+      - name: INGRESS_IP
+        value: "192.168.77.10"  # your MetalLB / ingress IP
+      - name: PEAK_VUS
+        value: "400"
+    # Run the load generator on the control-plane node,
+    # so it doesn't steal CPU from the app pods on the workers
+    nodeSelector:
+      node-role.kubernetes.io/control-plane: ""
+    tolerations:
+      - key: node-role.kubernetes.io/control-plane
+        operator: Exists
+        effect: NoSchedule
+    resources:
+      requests: { cpu: 500m, memory: 256Mi }
