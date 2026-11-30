@@ -14,7 +14,7 @@ spec:
       - name: INGRESS_IP
         value: "192.168.77.10"  # your MetalLB / ingress IP
       - name: PEAK_VUS
-        value: "400"
+        value: "500"
     # Run the load generator on the control-plane node,
     # so it doesn't steal CPU from the app pods on the workers
     nodeSelector:

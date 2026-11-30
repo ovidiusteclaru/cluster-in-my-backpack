@@ -12,7 +12,7 @@ import { Counter } from 'k6/metrics';
 
 const HOST = __ENV.HOST || 'brewqueue.local';
 const INGRESS_IP = __ENV.INGRESS_IP || '192.168.77.10'; // MetalLB IP or a node IP
-const PEAK_VUS = parseInt(__ENV.PEAK_VUS || '400');
+const PEAK_VUS = parseInt(__ENV.PEAK_VUS || '500');
 const BASE = `http://${HOST}`;
 
 // Weighted traffic: the menu is browsed far more often than payments happen
