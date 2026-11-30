@@ -30,8 +30,8 @@ export const options = {
   hosts: { [HOST]: INGRESS_IP },
   stages: [
     { duration: '5s', target: 10 },            // warm-up
-    { duration: '10s', target: PEAK_VUS / 2 }, // ramp
-    { duration: '10s', target: PEAK_VUS },     // reach peak
+    { duration: '5s', target: PEAK_VUS / 2 }, // ramp
+    { duration: '15s', target: PEAK_VUS },     // reach peak
     { duration: '25s', target: PEAK_VUS },     // sustain peak
     { duration: '10s', target: 0 },            // cool-down
   ],
